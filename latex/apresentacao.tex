@@ -1,0 +1,240 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usepackage{listings}
+\usepackage{booktabs}
+
+\input{latex/identificacao.tex}
+\input{latex/diagramas.tex}
+
+\title{LOTE -- Apresentação}
+\author{Equipe LOTE}
+\setbeamersize{text margin left=10mm,text margin right=10mm}
+\setbeamercolor{normal text}{fg=black!88,bg=white}
+\setbeamercolor{structure}{fg=loteazul}
+\setbeamercolor{frametitle}{fg=loteazul}
+\setbeamercolor{page number in head/foot}{fg=loteazul}
+\setbeamerfont{frametitle}{size=\LARGE,series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\raisebox{0.2ex}{\scriptsize\textbullet}}
+\setbeamertemplate{frametitle}{%
+  \begin{beamercolorbox}[wd=\paperwidth,leftskip=10mm,rightskip=10mm]{frametitle}
+    \vskip5mm\usebeamerfont{frametitle}\insertframetitle\strut\par\vskip3mm
+  \end{beamercolorbox}%
+}
+\setbeamertemplate{footline}{%
+  \leavevmode\hfill\usebeamercolor[fg]{page number in head/foot}%
+  \scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace{10mm}\vspace{3mm}%
+}
+\lstset{
+  language=Python, basicstyle=\small\ttfamily, columns=fullflexible,
+  keepspaces=true, showstringspaces=false, backgroundcolor=\color{loteazul!5},
+  keywordstyle=\bfseries\color{loteazul}, frame=single, rulecolor=\color{loteazul!20}
+}
+\newcommand{\codigo}[1]{\texttt{#1}}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \noindent{\large\color{loteazul} O Compilador Mínimo\par}
+  \vspace{2mm}
+  {\Huge\bfseries\color{loteazul} LOTE\par}
+  \vspace{1mm}
+  {\LARGE Analisador léxico para uma mini-linguagem\\de controle de estoque\par}
+  \vspace{4mm}
+  {\small
+    \begin{tabular}{@{}l@{\hspace{1.5em}}r@{}}
+      \LOTEIntegrantes
+    \end{tabular}\par
+    \medskip
+    \LOTECurso{} \textbullet{} \LOTEDisciplina\par
+    \LOTEInstituicao{} \textbullet{} \LOTEProfessor\par}
+\end{frame}
+
+\begin{frame}[t]{Análise léxica no LOTE}
+  \textbf{Objetivo.} Converter caracteres em tokens classificados e localizados.
+
+  \medskip
+  \codigo{entrada cadeira = 5;}
+
+  \medskip
+  \begin{tabular}{@{}llr@{}}
+    \toprule
+    Lexema & Categoria & Coluna (linha 1)\\
+    \midrule
+    \codigo{entrada} & Palavra reservada & 1\\
+    \codigo{cadeira} & Identificador & 9\\
+    \codigo{=} & Atribuição & 17\\
+    \codigo{5} & Inteiro & 19\\
+    \codigo{;} & Delimitador & 20\\
+    \bottomrule
+  \end{tabular}
+
+  \medskip
+  Um token carrega a categoria, o lexema e a posição inicial.
+\end{frame}
+
+\begin{frame}[t]{Vocabulário e fronteiras dos tokens}
+  \small
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Classe & Forma do lexema\\
+    \midrule
+    Reservada & \codigo{item}, \codigo{entrada}, \codigo{saida}, \codigo{preco}\\
+    Identificador & \codigo{[A-Za-z\_][A-Za-z\_0-9]*}, excluídas as reservadas\\
+    Inteiro & \codigo{[0-9]+}\\
+    Decimal & \codigo{[0-9]+\textbackslash.[0-9]+}\\
+    Símbolos unitários & \codigo{+}, \codigo{-}, \codigo{*}, \codigo{/}, \codigo{=}, \codigo{;}\\
+    \bottomrule
+  \end{tabular}
+
+  \normalsize
+  \medskip
+  \begin{itemize}
+    \item \codigo{entrada12} é um identificador. A consulta à lista de reservadas usa o lexema inteiro.
+    \item \codigo{12.50} é um decimal pela maior correspondência válida.
+    \item \codigo{-12} produz dois tokens. Espaços e quebras separam lexemas.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[t]{AFD de identificadores}
+  \[
+    M_I=(\{s_0,s_1,m\},\,\Sigma,\,\delta_I,\,s_0,\,\{s_1\}),
+    \qquad \Sigma=\{A,D,P,X\}.
+  \]
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \centering
+      \DiagramaIdentificador
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \small
+      \begin{tabular}{@{}ll@{}}
+        $A$ & Letra ASCII ou sublinhado\\
+        $D$ & Dígito ASCII\\
+        $P$ & Ponto literal\\
+        $X$ & Outros caracteres
+      \end{tabular}
+
+      \medskip
+      Cada par estado e classe tem um único destino. O estado $m$ é morto.
+
+      \smallskip
+      Em \codigo{mesa\_02}, a primeira letra leva a $s_1$ e os demais caracteres mantêm o estado.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[t]{AFD de inteiros e decimais}
+  \[
+    M_N=(\{q_0,i,p,d,m\},\,\Sigma,\,\delta_N,\,q_0,\,\{i,d\}).
+  \]
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \DiagramaNumerico
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \small
+      $i$ aceita inteiros, como \codigo{12}.\par\smallskip
+      $p$ aguarda um dígito após o ponto.\par\smallskip
+      $d$ aceita decimais, como \codigo{12.50}.\par\smallskip
+      $m$ rejeita o lexema e qualquer continuação.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[t]{Refinamento de partições}
+  \small
+  \textbf{Critério.} Separe estados do mesmo bloco quando alguma classe leva seus destinos a blocos distintos.
+  \[
+  \begin{array}{@{}r@{\quad}l@{\quad}l@{}}
+    \Pi_0 & \{\{q_0,p,m\},\{i,d\}\} & \text{Finais e não finais}\\[2pt]
+    \Pi_1 & \{\{q_0,p\},\{m\},\{i,d\}\} & D\text{ separa }m\\[2pt]
+    \Pi_2 & \{\{q_0,p\},\{m\},\{i\},\{d\}\} & P\text{ separa }i\text{ de }d\\[2pt]
+    \Pi_3 & \{\{q_0\},\{p\},\{m\},\{i\},\{d\}\} & D\text{ separa }q_0\text{ de }p
+  \end{array}
+  \]
+  \normalsize
+  Exemplo. Ao ler \codigo{.0}, $i$ chega a $d$ e aceita. Partindo de $d$, o ponto leva a $m$.
+
+  \medskip
+  \textbf{Resultado.} Os cinco estados são alcançáveis e cada bloco final é unitário. O AFD já é mínimo.
+\end{frame}
+
+\begin{frame}[t]{Gramática regular dos inteiros}
+  Para cada dígito $t$, a gramática tem as produções $S\to tS$ e $S\to t$.
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.60\textwidth}
+      \[
+        S\Rightarrow \texttt{0}S\Rightarrow \texttt{00}S\Rightarrow \texttt{007}
+      \]
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \centering
+      \ArvoreInteiro
+    \end{column}
+  \end{columns}
+
+  \medskip
+  Cada passo escreve um dígito. A última aplicação termina a cadeia.
+\end{frame}
+
+\begin{frame}[t]{Percurso do AFD em Python}
+  O primeiro caractere escolhe a tabela. A transição para $m$ encerra a tentativa e preserva o caractere para a próxima leitura.
+  \medskip
+
+  \lstinputlisting[firstline=77,lastline=84]{scanner.py}
+
+  O estado final define a categoria. O estado $p$ gera o diagnóstico de decimal incompleto.
+\end{frame}
+
+\begin{frame}[t]{Demonstração no terminal}
+  \codigo{py -3.12 -X utf8 scanner.py exemplos/valido.lote}
+
+  \smallskip
+  27 tokens. O decimal \codigo{399.90} começa na linha 4, coluna 17.
+
+  \bigskip
+  \codigo{py -3.12 -X utf8 scanner.py exemplos/invalido.lote}
+
+  \smallskip
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Trecho & Posição & Diagnóstico\\
+    \midrule
+    \codigo{12.} & Linha 1, coluna 16 & Decimal incompleto\\
+    \codigo{@} & Linha 2, coluna 16 & Caractere inválido\\
+    \bottomrule
+  \end{tabular}
+
+  \medskip
+  A varredura continua e reconhece \codigo{;} e \codigo{5} após os erros.
+\end{frame}
+
+\begin{frame}[t]{Testes automatizados}
+  \noindent{\large\bfseries\color{loteazul} 24 testes passaram em Python 3.12.10.\par}
+  \medskip
+  \begin{itemize}
+    \item Categorias, maior correspondência, posições e arquivos multilinha.
+    \item Decimais incompletos, caracteres inválidos, recuperação e códigos de saída.
+    \item Tabelas dos AFDs comparadas às expressões regulares em 37\,449 cadeias de amostra.
+  \end{itemize}
+
+  \medskip
+  \codigo{py -3.12 -m unittest discover -s tests -v}
+\end{frame}
+
+\begin{frame}[t]{Conclusão}
+  O LOTE reconhece o vocabulário da mini-linguagem e situa tokens e erros na entrada.
+
+  \bigskip
+  O AFD numérico precisa dos cinco estados para aceitar inteiros e decimais, inclusive do estado intermediário após o ponto.
+
+  \bigskip
+  A sequência \codigo{item = 12abc} gera quatro tokens válidos. Validar a estrutura do comando e executar operações pertencem a etapas posteriores.
+\end{frame}
+
+\end{document}

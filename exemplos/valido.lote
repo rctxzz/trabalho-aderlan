@@ -1,0 +1,5 @@
+item cadeira = 12;
+entrada cadeira = 5;
+saida cadeira = 2;
+preco cadeira = 399.90;
+entrada mesa = 2 + 3;

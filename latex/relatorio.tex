@@ -1,0 +1,252 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[margin=24mm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\input{latex/identificacao.tex}
+\input{latex/diagramas.tex}
+\hypersetup{pdftitle={LOTE - Relatório técnico}}
+\lstset{
+  language=Python, basicstyle=\small\ttfamily, columns=fullflexible,
+  keepspaces=true, showstringspaces=false, backgroundcolor=\color{loteazul!4},
+  keywordstyle=\bfseries\color{loteazul}, frame=single, rulecolor=\color{loteazul!22},
+  literate={ú}{{\'u}}1
+}
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\noindent{\sffamily\color{loteazul}\large O Compilador Mínimo\par}
+\vspace{2mm}
+{\sffamily\bfseries\color{loteazul}\LARGE
+\noindent LOTE\par
+\vspace{1mm}
+\noindent Desenvolvimento de um analisador léxico para uma\\
+mini-linguagem de controle de estoque\par}
+\vspace{2mm}
+\noindent{\small
+  \begin{tabular}{@{}l@{\hspace{1.5em}}r@{}}
+    \LOTEIntegrantes
+  \end{tabular}\par
+  \smallskip
+  \noindent\LOTECurso{} \textbullet{} \LOTEDisciplina\\
+  \LOTEInstituicao{} \textbullet{} \LOTEProfessor\par}
+\vspace{2mm}
+{\color{loteazul!55}\hrule}
+\vspace{1mm}
+
+\begin{abstract}
+O LOTE classifica os lexemas de uma mini-linguagem fictícia de controle de estoque. A solução usa dois autômatos finitos determinísticos, um para a forma dos identificadores e outro para literais inteiros e decimais. O scanner implementa as tabelas de transição em Python e registra a posição inicial de cada token e erro léxico. O refinamento de partições mostra que o AFD numérico é mínimo com cinco estados. Em Python 3.12.10, a suíte de 24 testes passou. Os dois arquivos de demonstração produziram, respectivamente, 27 tokens sem erro e 9 tokens com 2 diagnósticos.
+\end{abstract}
+
+\section{Introdução}
+Um analisador léxico lê uma sequência de caracteres e entrega unidades classificadas para etapas posteriores de processamento \cite{aho}. O LOTE aplica esse processo a operações fictícias de estoque. Em \verb|preco cadeira = 399.90;|, por exemplo, identificar \verb|preco| como palavra reservada e \verb|399.90| como decimal depende da forma escrita de cada trecho. O enunciado define essa aplicação como uma das opções do trabalho \cite{enunciado}.
+
+\section{Objetivos}
+Construir um scanner que classifique lexemas e localize erros em arquivos \texttt{.lote}. Para isso, especificam-se as classes de tokens por expressões regulares, constroem-se AFDs com transições explícitas, demonstra-se a minimalidade do AFD numérico e confrontam-se o modelo e a implementação com testes automatizados.
+
+\section{Fundamentação teórica}
+Um alfabeto $\Sigma$ é um conjunto finito de símbolos. Uma linguagem formal é um subconjunto de $\Sigma^*$, o conjunto de cadeias finitas sobre $\Sigma$, incluindo a cadeia vazia $\varepsilon$. Expressões regulares descrevem linguagens regulares por operações como união, concatenação e repetição. Um AFD decide a aceitação de uma cadeia percorrendo um estado por símbolo e verificando se termina em um estado final \cite{hopcroft}.
+
+O \emph{lexema} é o trecho concreto da fonte, como \verb|399.90|. O \emph{token} identifica sua categoria e, neste projeto, carrega também o lexema e a posição inicial. A análise léxica escolhe as fronteiras dos lexemas. A minimização conserva a linguagem do AFD, agrupando estados com o mesmo comportamento de aceitação para todos os sufixos possíveis \cite{hopcroft}.
+
+\clearpage
+\section{Vocabulário e regras léxicas}
+A Tabela~\ref{tab:vocabulario} descreve formas de lexemas completos. Após ler um candidato a identificador, o scanner consulta a lista de reservadas por igualdade exata, com distinção de maiúsculas e minúsculas. Por isso, \verb|ITEM| e \verb|entrada12| são identificadores.
+
+\begin{table}[htbp]
+\centering
+\caption{Classes de tokens e formas dos lexemas}
+\label{tab:vocabulario}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Classe & Expressão regular ou símbolo literal\\
+\midrule
+\texttt{PALAVRA\_RESERVADA} & \verb|item|, \verb|entrada|, \verb|saida|, \verb|preco| (alternativas)\\
+\texttt{IDENTIFICADOR} & \verb|[A-Za-z_][A-Za-z_0-9]*|, excluídas as reservadas\\
+\texttt{INTEIRO} & \verb|[0-9]+|\\
+\texttt{DECIMAL} & \verb|[0-9]+\.[0-9]+|\\
+\texttt{OPERADOR\_ARITMETICO} & \verb|+|, \verb|-|, \verb|*|, \verb|/| (símbolos literais)\\
+\texttt{ATRIBUICAO} & \verb|=|\\
+\texttt{DELIMITADOR} & \verb|;|\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Pela maior correspondência válida (\emph{maximal munch}), \verb|12.50| é um decimal. Sem dígito após o ponto, \verb|12.;| gera um diagnóstico para \verb|12.| e retoma em \verb|;|. Em \verb|.5| e \verb|12.50.7|, o ponto solto gera erro e \verb|5| ou \verb|7| permanece inteiro. \verb|-12| produz operador e inteiro. \verb|12abc| produz inteiro e identificador.
+
+Espaço, tabulação horizontal e quebras LF, CRLF ou CR são descartados. Linha e coluna começam em 1. Cada tabulação conta uma coluna, e cada quebra reinicia a coluna em 1. Caracteres inválidos, como letras acentuadas, dígitos não ASCII, espaços especiais ou uma marca BOM, geram diagnósticos individuais.
+
+\section{Modelagem formal}
+\label{sec:modelagem}
+Em $M=(Q,\Sigma,\delta,q_0,F)$, $Q$ é o conjunto de estados, $q_0$ é o estado inicial, $F$ reúne os estados finais e $\delta\colon Q\times\Sigma\to Q$ é a função total de transição. Em ambos os AFDs, $\Sigma=\{A,D,P,X\}$ agrupa caracteres por classe. $A$ inclui letras ASCII e sublinhado, $D$ inclui os dígitos \verb|0-9| e $P$ representa o ponto literal. $X$ cobre os demais caracteres, incluindo espaços e operadores, tratados à parte pelo scanner.
+
+\subsection{Forma de identificador}
+\[
+  M_I=(\{s_0,s_1,m\},\,\Sigma,\,\delta_I,\,s_0,\,\{s_1\}).
+\]
+\noindent
+\begin{minipage}[c]{0.42\linewidth}
+\centering
+\begin{tabular}{@{}c*{4}{c}@{}}
+\toprule
+$\delta_I$ & $A$ & $D$ & $P$ & $X$\\
+\midrule
+$s_0$ & $s_1$ & $m$ & $m$ & $m$\\
+$s_1$ & $s_1$ & $s_1$ & $m$ & $m$\\
+$m$   & $m$   & $m$ & $m$ & $m$\\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.52\linewidth}
+\centering
+\DiagramaIdentificador
+\end{minipage}
+
+\medskip
+Para chegar a $s_1$, a cadeia começa com $A$. Os laços em $A$ e $D$ permitem qualquer continuação nessas duas classes, o que equivale a $A(A\mid D)^*$. O duplo círculo indica aceitação e $m$ é o estado morto. A classificação de reservadas ocorre após o percurso.
+
+\clearpage
+\subsection{Literais numéricos}
+\[
+  M_N=(\{q_0,i,p,d,m\},\,\Sigma,\,\delta_N,\,q_0,\,\{i,d\}).
+\]
+\noindent
+\begin{minipage}[c]{0.32\linewidth}
+\centering
+\begin{tabular}{@{}c*{4}{c}@{}}
+\toprule
+$\delta_N$ & $A$ & $D$ & $P$ & $X$\\
+\midrule
+$q_0$ & $m$ & $i$ & $m$ & $m$\\
+$i$   & $m$ & $i$ & $p$ & $m$\\
+$p$   & $m$ & $d$ & $m$ & $m$\\
+$d$   & $m$ & $d$ & $m$ & $m$\\
+$m$   & $m$ & $m$ & $m$ & $m$\\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.64\linewidth}
+\centering
+\DiagramaNumerico
+\end{minipage}
+
+\medskip
+O estado $i$ aceita inteiros ($D^+$). A única saída de $i$ em $P$ vai para $p$, estado intermediário que requer um dígito. Ao consumir esse dígito, o AFD chega a $d$, que aceita decimais ($D^+PD^+$). O laço $D$ em $d$ aceita qualquer quantidade adicional de dígitos fracionários. O AFD rejeita o lexema \verb|12.| porque para em $p$. Na varredura, esse estado aciona o diagnóstico específico.
+
+\section{Minimização por refinamento de partições}
+Todos os estados de $M_N$ são acessíveis de $q_0$. Respectivamente, $\varepsilon$, \verb|1|, \verb|1.|, \verb|1.0| e \verb|@| atingem $q_0,i,p,d,m$. A cada passo, dois estados permanecem no mesmo bloco se já pertenciam ao mesmo bloco e, para cada classe, seus destinos ficam no mesmo bloco da partição usada naquele passo.
+
+\begin{align*}
+\Pi_0 &= \bigl\{\{q_0,p,m\},\{i,d\}\bigr\},\\
+\Pi_1 &= \bigl\{\{q_0,p\},\{m\},\{i,d\}\bigr\},\\
+\Pi_2 &= \bigl\{\{q_0,p\},\{m\},\{i\},\{d\}\bigr\},\\
+\Pi_3 &= \bigl\{\{q_0\},\{p\},\{m\},\{i\},\{d\}\bigr\}.
+\end{align*}
+
+\begin{enumerate}
+  \item $\Pi_0$ separa estados finais e não finais. A cadeia vazia distingue estados de blocos diferentes.
+  \item De $\Pi_0$ para $\Pi_1$, $D$ separa $m$ de $q_0$ e $p$, pois só $m$ continua em um estado não final. Em $P$, os destinos $p$ e $m$ de $i$ e $d$ ainda estão no mesmo bloco de $\Pi_0$.
+  \item De $\Pi_1$ para $\Pi_2$, $P$ separa $i$ de $d$, pois seus destinos $p$ e $m$ agora estão em blocos diferentes. Os destinos de $q_0$ e $p$ em $D$ ainda pertencem ao mesmo bloco de $\Pi_1$.
+  \item De $\Pi_2$ para $\Pi_3$, $D$ separa $q_0$ de $p$ ao levá-los, respectivamente, a $i$ e $d$.
+\end{enumerate}
+
+A partição discreta $\Pi_3$ é estável e o AFD mínimo é isomorfo ao original. Como testemunhas, \verb|0| distingue $m$ de $q_0$ e de $p$, \verb|.0| distingue $i$ de $d$, e \verb|0.0| distingue $q_0$ de $p$. A prova usa apenas aceitação ou rejeição. A exigência adicional de distinguir os tipos \texttt{INTEIRO} e \texttt{DECIMAL} mantém os cinco estados separados.
+
+No AFD de identificadores, $s_0$, $s_1$ e $m$ são acessíveis por $\varepsilon$, \verb|a| e \verb|0|. A partição $\{\{s_0,m\},\{s_1\}\}$ se torna discreta porque $A$ leva apenas $s_0$ ao bloco final. Logo, o AFD de identificadores também é mínimo.
+
+\clearpage
+\section{Gramática regular complementar}
+Os inteiros também podem ser descritos por $G=(V,\Sigma_G,R,S)$, com $V=\{S\}$ como conjunto de não terminais e $\Sigma_G=\{\texttt{0},\ldots,\texttt{9}\}$ como terminais. Para cada $t\in\Sigma_G$, $R$ contém as produções $S\to tS$ e $S\to t$. Cada aplicação acrescenta um dígito. A produção $S\to t$ encerra a derivação após pelo menos um dígito, o que gera exatamente a linguagem \verb|[0-9]+|.
+
+\begin{center}
+\begin{minipage}[c]{0.47\linewidth}
+\centering
+\[
+S \Rightarrow \texttt{0}S
+  \Rightarrow \texttt{00}S
+  \Rightarrow \texttt{007}
+\]
+\small Derivação de \texttt{007}.
+\end{minipage}
+\begin{minipage}[c]{0.47\linewidth}
+\centering
+\ArvoreInteiro
+\par\smallskip\small Árvore de derivação, com folhas \texttt{0}, \texttt{0} e \texttt{7}.
+\end{minipage}
+\end{center}
+
+A gramática descreve a forma dos inteiros e complementa o modelo por autômatos. O scanner toma suas decisões pelas tabelas de transição.
+
+\section{Implementação}
+O arquivo \texttt{scanner.py} contém as tabelas \texttt{DELTA\_ID} e \texttt{DELTA\_NUM}, indexadas por estado e classe. A função \texttt{analisar} escolhe o AFD pelo primeiro caractere e usa o percurso abaixo para delimitar o candidato.
+
+\lstinputlisting[firstline=73,lastline=84]{scanner.py}
+
+O percurso examina o próximo caractere antes de avançar. Se a transição iria para $m$, o caractere fica disponível para a próxima iteração do scanner. Na execução de $\delta$ sobre um lexema completo, consumir esse caractere levaria ao estado morto. O retorno anterior à transição delimita o trecho reconhecido.
+
+O chamador emite o identificador ou a palavra reservada quando o percurso termina em $s_1$. Para números, \texttt{FINAIS\_NUM} associa $i$ a \texttt{INTEIRO} e $d$ a \texttt{DECIMAL}. Se termina em $p$, o scanner emite o diagnóstico no início do candidato. Para operadores e delimitador, uma tabela associa o próprio caractere à categoria.
+
+O cursor avança ao consumir um separador, um token ou um trecho inválido. Um caractere que encerra um lexema volta a ser considerado no trecho seguinte. O número de operações por caractere é limitado por uma constante e a análise tem tempo $O(n)$ para $n$ caracteres. O programa mantém o texto do arquivo em memória. Os lexemas numéricos permanecem como texto, preservando zeros iniciais e finais.
+
+\clearpage
+\section{Testes e resultados}
+\texttt{valido.lote} contém cinco linhas e produziu 27 tokens. A segunda linha, \verb|entrada cadeira = 5;|, produziu o seguinte recorte da saída do terminal.
+
+\begin{verbatim}
+PALAVRA_RESERVADA   | entrada | linha 2 | coluna 1
+IDENTIFICADOR       | cadeira | linha 2 | coluna 9
+ATRIBUICAO          | = | linha 2 | coluna 17
+INTEIRO             | 5 | linha 2 | coluna 19
+DELIMITADOR         | ; | linha 2 | coluna 20
+\end{verbatim}
+
+Em \texttt{invalido.lote}, a primeira linha apresenta \verb|12.|, e a segunda apresenta \verb|@| imediatamente antes de \verb|5|. O scanner produziu 9 tokens e os dois diagnósticos da Tabela~\ref{tab:erros}. O delimitador da primeira linha e o inteiro da segunda foram reconhecidos após os erros.
+
+\begin{table}[htbp]
+\centering
+\caption{Diagnósticos da execução de \texttt{invalido.lote}}
+\label{tab:erros}
+\begin{tabular}{@{}ccll@{}}
+\toprule
+Linha & Coluna & Trecho & Diagnóstico\\
+\midrule
+1 & 16 & \verb|12.| & Decimal incompleto, esperado dígito após o ponto\\
+2 & 16 & \verb|@| & Caractere inválido\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A execução de \texttt{unittest} em Python 3.12.10 concluiu 24 testes com sucesso. A suíte cobre arquivos vazios e com espaços, todas as categorias, fronteiras entre lexemas, entradas multilinha, posições, caracteres inválidos, recuperação após erros e os códigos de saída do terminal. Um teste percorre as tabelas completas e compara as classificações com as três expressões regulares em 37\,449 cadeias de tamanho zero a cinco, sobre oito caracteres de amostra. A equivalência para comprimento arbitrário decorre das transições descritas na Seção~\ref{sec:modelagem}.
+
+O terminal envia tokens à saída padrão e diagnósticos à saída de erro. Os códigos de saída são 0 para execução sem diagnósticos léxicos, 1 quando há erros léxicos e 2 para erros de argumento, leitura ou codificação.
+
+\section{Considerações finais}
+O LOTE reconhece o vocabulário definido e preserva posições para inspeção dos tokens. O refinamento de partições explica por que cada estado numérico é necessário, inclusive o estado após o ponto. A sequência \verb|item = 12abc| produz quatro tokens válidos. Verificar se esses tokens formam um comando, avaliar expressões e executar operações de estoque exigiria etapas posteriores.
+
+\begin{thebibliography}{9}
+\bibitem{enunciado}
+\emph{O Compilador Mínimo: Modelando um Reconhecedor Léxico}.
+Enunciado da disciplina de Linguagens Formais e Autômatos Finitos, 2 p.
+
+\bibitem{aho}
+AHO, A. V.; LAM, M. S.; SETHI, R.; ULLMAN, J. D.
+\emph{Compilers: Principles, Techniques, and Tools}.
+2. ed. Pearson, 2007. ISBN 978-0-321-48681-3.
+\href{https://www.informit.com/store/compilers-principles-techniques-and-tools-9780321486813}{Catálogo da editora}.
+
+\bibitem{hopcroft}
+HOPCROFT, J. E.; MOTWANI, R.; ULLMAN, J. D.
+\emph{Introduction to Automata Theory, Languages, and Computation}.
+3. ed. Pearson, 2007. ISBN 978-0-321-45536-9.
+\href{https://www.informit.com/store/introduction-to-automata-theory-languages-and-computation-9780321455369}{Catálogo da editora}.
+\end{thebibliography}
+
+\end{document}

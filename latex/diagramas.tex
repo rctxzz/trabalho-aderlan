@@ -1,0 +1,60 @@
+\usetikzlibrary{automata,arrows.meta}
+\definecolor{loteazul}{HTML}{153354}
+
+\tikzset{
+  lote estado/.style={
+    state, draw=loteazul, text=loteazul, fill=white,
+    minimum size=8.5mm, inner sep=1pt, font=\small
+  },
+  lote final/.style={accepting, fill=loteazul!8},
+  lote seta/.style={draw=loteazul, -{Stealth[length=2mm]}, shorten >=1pt},
+  lote rotulo/.style={font=\small, text=black, inner sep=2pt},
+  every initial by arrow/.style={lote seta},
+  initial text={}
+}
+
+\newcommand{\DiagramaIdentificador}{%
+  \begin{tikzpicture}
+    \node[lote estado,initial] (s0) at (0,0) {$s_0$};
+    \node[lote estado,lote final] (s1) at (3.4,0) {$s_1$};
+    \node[lote estado] (m) at (1.7,-1.5) {$m$};
+    \draw[lote seta] (s0) -- node[lote rotulo,above] {$A$} (s1);
+    \draw[lote seta] (s0) -- node[lote rotulo,below left] {$D,P,X$} (m);
+    \draw[lote seta] (s1) -- node[lote rotulo,below right] {$P,X$} (m);
+    \path[lote seta] (s1) edge[loop above] node[lote rotulo,above] {$A,D$} (s1)
+                     (m) edge[loop below] node[lote rotulo,below] {$\Sigma$} (m);
+  \end{tikzpicture}%
+}
+
+\newcommand{\DiagramaNumerico}{%
+  \begin{tikzpicture}[x=1.08cm]
+    \node[lote estado,initial] (q0) at (0,0) {$q_0$};
+    \node[lote estado,lote final] (i) at (1.9,0) {$i$};
+    \node[lote estado] (p) at (3.8,0) {$p$};
+    \node[lote estado,lote final] (d) at (5.7,0) {$d$};
+    \node[lote estado,fill=black!7] (m) at (2.85,-1.85) {$m$};
+    \draw[lote seta] (q0) -- node[lote rotulo,above] {$D$} (i);
+    \draw[lote seta] (i) -- node[lote rotulo,above] {$P$} (p);
+    \draw[lote seta] (p) -- node[lote rotulo,above] {$D$} (d);
+    \draw[lote seta] (q0) -- node[lote rotulo,below,sloped,pos=.27] {$A,P,X$} (m);
+    \draw[lote seta] (i) -- node[lote rotulo,right,pos=.23] {$A,X$} (m);
+    \draw[lote seta] (p) -- node[lote rotulo,right,pos=.18] {$A,P,X$} (m);
+    \draw[lote seta] (d) -- node[lote rotulo,below,sloped,pos=.27] {$A,P,X$} (m);
+    \path[lote seta] (i) edge[loop above] node[lote rotulo,above] {$D$} (i)
+                     (d) edge[loop above] node[lote rotulo,above] {$D$} (d)
+                     (m) edge[loop below] node[lote rotulo,below] {$\Sigma$} (m);
+  \end{tikzpicture}%
+}
+
+\newcommand{\ArvoreInteiro}{%
+  \begin{tikzpicture}[level distance=7mm, sibling distance=12mm, every node/.style={inner sep=1pt}]
+    \node {$S$}
+      child {node {\texttt{0}}}
+      child {node {$S$}
+        child {node {\texttt{0}}}
+        child {node {$S$}
+          child {node {\texttt{7}}}
+        }
+      };
+  \end{tikzpicture}%
+}
