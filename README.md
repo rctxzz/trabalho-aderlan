@@ -2,7 +2,9 @@
 
 O LOTE é um analisador léxico em Python para uma mini-linguagem fictícia de controle de estoque. O trabalho aplica autômatos finitos determinísticos ao reconhecimento de identificadores e números e demonstra a minimização do AFD numérico por refinamento de partições.
 
-**Documentos em PDF:** [Relatório técnico](entrega/relatorio.pdf) · [Apresentação](entrega/apresentacao.pdf)
+Trabalho de Linguagens Formais e Autômatos Finitos (LFAF), no 6º período do Bacharelado em Ciência da Computação do Centro Universitário Maurício de Nassau de Maceió (UNINASSAU Maceió), com o Prof. Anderlan Henrique Batista Siqueira.
+
+Os documentos finais estão na pasta `entrega/`. [Relatório técnico](entrega/relatorio.pdf) e [apresentação Beamer](entrega/apresentacao.pdf).
 
 ## Mini-linguagem
 
@@ -57,10 +59,8 @@ py -3.12 -B -m unittest discover -s tests -v
 | `latex/diagramas.tex` | Diagramas TikZ compartilhados |
 | `latex/identificacao.tex` | Dados acadêmicos editáveis usados nos dois documentos |
 | `entrega/` | PDFs do relatório e dos slides |
-| `roteiro_apresentacao.md` | Material de apoio ao grupo para a defesa de 12 min 15 s |
+| `roteiro_apresentacao.md` | Roteiro de defesa de 12 min 40 s |
 | `VERIFICACAO.md` | Conformidade com o enunciado e registro dos resultados |
-
-O registro de verificação documenta a versão inicial. Os PDFs finais incluem a identificação dos integrantes e explicitam no diagrama numérico as transições para o estado morto.
 
 ## Recompilar o relatório e os slides
 

@@ -1,21 +1,22 @@
 # Roteiro de defesa do LOTE
 
-O tempo planejado é de **12 min 15 s**. Os tempos incluem a troca para o terminal e a volta aos slides. Abra o terminal na raiz do projeto e deixe os dois comandos da demonstração no histórico.
+Defesa de Linguagens Formais e Autômatos Finitos (LFAF), com o Prof. Anderlan Henrique Batista Siqueira, na UNINASSAU Maceió. O tempo planejado é de **12 min 40 s**, incluindo a ida ao terminal e a volta aos slides. Abra o terminal na raiz do projeto e deixe os dois comandos da demonstração no histórico.
 
 | Slide | Duração | O que explicar |
 | --- | --- | --- |
 | 1 · LOTE | 0:35 | Apresente o projeto como a etapa de análise léxica de uma linguagem fictícia de estoque. |
-| 2 · Análise léxica | 1:00 | Leia uma linha de entrada e aponte a categoria, o lexema e a posição. Em `entrada`, o texto é o lexema e a categoria é palavra reservada. |
-| 3 · Vocabulário e fronteiras | 1:00 | Use `entrada12` para mostrar por que a comparação com as reservadas é feita no fim. Use `12.50` para mostrar por que a varredura continua após o primeiro estado final. Separe o operador do inteiro em `-12`. |
-| 4 · Identificadores | 1:15 | Defina cada elemento de `M` e as quatro classes de entrada. Mostre que a seta de fora aponta para o estado inicial e o círculo duplo marca aceitação. Simule `mesa_02` e indique para onde iria um dígito no estado inicial. |
-| 5 · Inteiros e decimais | 1:20 | Percorra `12.50`. Em 1 chega-se a `i`, em 2 permanece-se em `i`, o ponto leva a `p`, e 5 leva a `d`, onde 0 mantém o estado. Se o texto terminar em `p`, falta um dígito. Mostre as setas para `m`: um segundo ponto em `d` leva a esse estado, e qualquer classe mantém o AFD em `m`. |
-| 6 · Minimização | 1:35 | Explique o critério com os blocos do slide. Em passos sucessivos, um dígito isola `m`, o ponto separa `i` de `d` e um dígito separa `q0` de `p`. Dê `.0` como sufixo que distingue `i` de `d`. Todos os estados são alcançáveis e ficam sozinhos no último refinamento. |
-| 7 · Gramática dos inteiros | 0:45 | Leia as três aplicações que geram `007`. Cada regra põe um dígito. A diferença entre as duas formas de produção é se sobra um `S` para continuar. A árvore dá a mesma cadeia pelas folhas da esquerda para a direita. |
-| 8 · Python | 1:10 | Mostre a consulta à tabela e a pausa antes de entrar no estado morto. O próximo caractere fica para a rotina principal. Explique como o estado final dá a categoria e como o scanner trata `p` e preserva linha e coluna. |
-| 9 · Terminal | 2:00 | Execute os dois arquivos e compare um token decimal com os diagnósticos na coluna 16. Mostre que o scanner continua e reconhece o delimitador e o `5`. |
-| 10 · Testes | 0:55 | Cite o resultado dos 24 testes. Dê um exemplo de posição multilinha e outro de erro. Explique que a comparação por amostragem usa até cinco caracteres e que a equivalência geral é demonstrada pelas transições no relatório. |
-| 11 · Conclusão | 0:40 | Retome as duas entregas técnicas, o reconhecimento dos tokens e o AFD numérico mínimo. Use `item = 12abc` para mostrar a fronteira entre classificação léxica e estrutura de um comando. |
-| **Total** | **12:15** | |
+| 2 · Equipe | 0:30 | Apresente o grupo e situe o trabalho na proposta O Compilador Mínimo. |
+| 3 · Da linha de código aos tokens | 1:00 | Leia `entrada cadeira = 5;`. Aponte o lexema `entrada`, sua categoria de palavra reservada e a posição linha 1, coluna 1. |
+| 4 · Regras do vocabulário | 1:00 | Use `entrada12` para mostrar por que a comparação com as reservadas acontece após a leitura do lexema. Use `12.50` para mostrar por que a varredura continua além do primeiro estado final. Separe o operador do inteiro em `-12`. |
+| 5 · AFD de identificadores | 1:15 | Defina a tupla e as classes de entrada. A seta externa indica o estado inicial. O círculo duplo marca aceitação. Simule `mesa_02` e aponte a transição que rejeita um dígito no início. |
+| 6 · AFD de inteiros e decimais | 1:15 | Siga os estados de `12.50` indicados no slide. Se a leitura terminar em `p`, falta um dígito. Mostre que um segundo ponto após a parte fracionária leva de `d` a `m`. |
+| 7 · Minimização | 1:35 | Comece pela divisão entre finais e não finais. Em passos sucessivos, um dígito isola `m`, o ponto separa `i` de `d` e um dígito separa `q0` de `p`. Simule `.0` a partir de `i` e `d`. Todos os estados são alcançáveis e ficam em blocos unitários ao final. |
+| 8 · Derivação de 007 | 0:45 | Mostre o `S` que permanece após os dois primeiros dígitos. A última produção encerra a cadeia. Leia as folhas da árvore da esquerda para a direita. |
+| 9 · Percurso em Python | 1:10 | Mostre a consulta à tabela e a pausa antes de entrar em `m`. O próximo caractere fica para a rotina principal. O estado em que o percurso para determina a categoria numérica ou o diagnóstico. |
+| 10 · Demonstração | 2:00 | Execute os dois arquivos e compare a posição de `399.90` com as dos dois diagnósticos. Mostre que o scanner alcança o delimitador e o `5` depois dos erros. |
+| 11 · Testes | 0:55 | Cite os 24 testes e a comparação das expressões com os AFDs em cadeias de até cinco caracteres. A equivalência geral decorre das transições demonstradas no relatório. |
+| 12 · Conclusão | 0:40 | Retome a classificação dos tokens e a minimalidade do AFD. Use `item = 12abc` para mostrar onde começaria a validação sintática. |
+| **Total** | **12:40** | |
 
 ## Demonstração
 
@@ -28,7 +29,7 @@ $LASTEXITCODE
 
 No primeiro arquivo, localize `DECIMAL`, `399.90`, linha 4, coluna 17. O status é 0 e o arquivo produz 27 tokens. No segundo, localize o decimal incompleto `12.` na linha 1, coluna 16, e o caractere `@` na linha 2, coluna 16. O status é 1 e ainda são listados nove tokens. O terminal ou um redirecionamento pode exibir tokens e diagnósticos em blocos, pois o programa usa saídas distintas.
 
-Se houver tempo, rode `py -3.12 -B -m unittest discover -s tests -v` e mostre o resumo. Se a demonstração no terminal falhar, os resultados já estão nos slides 9 e 10.
+Se houver tempo, rode `py -3.12 -B -m unittest discover -s tests -v` e mostre o resumo. Os slides 10 e 11 contêm os resultados para consulta durante a demonstração.
 
 ## Perguntas para ensaiar
 

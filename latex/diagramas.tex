@@ -1,13 +1,18 @@
 \usetikzlibrary{automata,arrows.meta}
-\definecolor{loteazul}{HTML}{153354}
+\definecolor{loteazul}{HTML}{17243B}
+\definecolor{loteapoio}{HTML}{315D86}
+\definecolor{lotepapel}{HTML}{F4F6F9}
+\definecolor{lotecinza}{HTML}{48586A}
+\definecolor{loteverde}{HTML}{2B625B}
+\definecolor{loteerro}{HTML}{8C392F}
 
 \tikzset{
   lote estado/.style={
     state, draw=loteazul, text=loteazul, fill=white,
-    minimum size=8.5mm, inner sep=1pt, font=\small
+    minimum size=8.5mm, inner sep=1pt, font=\small, semithick
   },
-  lote final/.style={accepting, fill=loteazul!8},
-  lote seta/.style={draw=loteazul, -{Stealth[length=2mm]}, shorten >=1pt},
+  lote final/.style={accepting, draw=loteverde, fill=loteverde!10},
+  lote seta/.style={draw=loteapoio, -{Stealth[length=2mm]}, shorten >=1pt, semithick},
   lote rotulo/.style={font=\small, text=black, inner sep=2pt},
   every initial by arrow/.style={lote seta},
   initial text={}
