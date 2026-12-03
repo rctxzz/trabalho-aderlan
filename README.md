@@ -36,12 +36,19 @@ DELIMITADOR         | ; | linha 2 | coluna 20
 | Caminho | Conteúdo |
 | --- | --- |
 | [scanner.py](scanner.py) | Interface de terminal e tabelas dos AFDs |
+| [Iniciar_LOTE.bat](Iniciar_LOTE.bat) e [lote_gui.py](lote_gui.py) | Iniciador para Windows e interface Tkinter |
 | [exemplos/](exemplos/) | Entradas válidas e inválidas em formato .lote |
 | [tests/](tests/) | Testes do scanner e da interface de terminal |
 | [latex/](latex/) | Fontes LaTeX, identificação acadêmica e diagramas TikZ |
 | [entrega/](entrega/) | PDFs do relatório e da apresentação |
 
-## Execução
+## Demonstração interativa
+
+No Windows, abra `Iniciar_LOTE.bat` com dois cliques. Digite ou cole uma ou mais linhas no editor e clique em **Analisar**. A janela mostra o total, os tokens e os diagnósticos com linha e coluna. Use **Limpar** para recomeçar. Os quatro botões carregam um arquivo válido, um caso com `@`, um decimal incompleto e o identificador `entrada12`. Clique em **Analisar** após carregar um exemplo.
+
+O iniciador procura Python 3.11 ou superior com Tkinter. Python 3.12 é a versão usada nos testes. Para abrir por comando, execute `py -3.12 lote_gui.py` na raiz do projeto.
+
+## Execução pelo terminal
 
 Use Python 3.12. O scanner e os testes usam a biblioteca padrão. Execute os comandos na raiz do projeto.
 
