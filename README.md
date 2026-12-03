@@ -1,81 +1,90 @@
-# LOTE
+# LOTE — Analisador Léxico para uma Mini-Linguagem de Controle de Estoque
 
-O LOTE é um analisador léxico em Python para uma mini-linguagem fictícia de controle de estoque. O trabalho aplica autômatos finitos determinísticos ao reconhecimento de identificadores e números e demonstra a minimização do AFD numérico por refinamento de partições.
+## Sobre o projeto
 
-Trabalho de Linguagens Formais e Autômatos Finitos (LFAF), no 6º período do Bacharelado em Ciência da Computação do Centro Universitário Maurício de Nassau de Maceió (UNINASSAU Maceió), com o Prof. Anderlan Henrique Batista Siqueira.
+O LOTE é um scanner em Python para uma mini-linguagem fictícia de controle de estoque, desenvolvido na disciplina de Linguagens Formais e Autômatos Finitos. O trabalho usa autômatos finitos determinísticos (AFDs) para reconhecer identificadores e números. O relatório demonstra a minimização do AFD numérico por refinamento de partições.
 
-Os documentos finais estão na pasta `entrega/`. [Relatório técnico](entrega/relatorio.pdf) e [apresentação Beamer](entrega/apresentacao.pdf).
+## Funcionamento
 
-## Mini-linguagem
+- Um identificador começa com letra ASCII ou sublinhado. Os caracteres seguintes também podem ser dígitos ASCII. A comparação do lexema inteiro com `item`, `entrada`, `saida` e `preco` distingue as palavras reservadas dos demais identificadores.
+- O scanner reconhece inteiros e decimais. Um decimal exige pelo menos um dígito em cada lado do ponto. Em `-12`, o sinal é um operador separado do inteiro.
+- Os símbolos `+`, `-`, `*` e `/` são operadores aritméticos. `=` é o operador de atribuição, e `;` é o delimitador.
+- A varredura seleciona a correspondência mais longa. Quando falta um dígito após o ponto, como em `12.`, o scanner emite um diagnóstico para o decimal incompleto e continua. Outros caracteres inválidos são diagnosticados individualmente.
 
-Uma entrada de exemplo é `entrada cadeira = 5;`. O scanner lê o arquivo `.lote` em UTF-8 e produz, em ordem, uma palavra reservada, um identificador, um operador de atribuição, um inteiro e um delimitador. Cada token inclui o lexema e sua posição inicial. A seção [Regras de varredura](#regras-de-varredura) descreve as demais categorias e o tratamento de erros.
+Cada token registra sua categoria, o lexema e a posição inicial, com linha e coluna começando em 1. Espaços, tabulações horizontais e quebras de linha são ignorados. O projeto cobre a análise léxica. A validação sintática e a execução de operações de estoque pertencem a etapas posteriores.
 
-## Executar no terminal
+## Exemplo de utilização
 
-Use Python 3.12. O scanner e os testes usam apenas a biblioteca padrão. No PowerShell, execute os comandos na raiz do projeto.
+A segunda linha de [valido.lote](exemplos/valido.lote) contém a entrada abaixo.
+
+```text
+entrada cadeira = 5;
+```
+
+A execução do arquivo produz este trecho.
+
+```text
+PALAVRA_RESERVADA   | entrada | linha 2 | coluna 1
+IDENTIFICADOR       | cadeira | linha 2 | coluna 9
+ATRIBUICAO          | = | linha 2 | coluna 17
+INTEIRO             | 5 | linha 2 | coluna 19
+DELIMITADOR         | ; | linha 2 | coluna 20
+```
+
+## Organização do projeto
+
+| Caminho | Conteúdo |
+| --- | --- |
+| [scanner.py](scanner.py) | Interface de terminal e tabelas dos AFDs |
+| [exemplos/](exemplos/) | Entradas válidas e inválidas em formato .lote |
+| [tests/](tests/) | Testes do scanner e da interface de terminal |
+| [latex/](latex/) | Fontes LaTeX, identificação acadêmica e diagramas TikZ |
+| [entrega/](entrega/) | PDFs do relatório e da apresentação |
+
+## Execução
+
+Use Python 3.12. O scanner e os testes usam a biblioteca padrão. Execute os comandos na raiz do projeto.
 
 ```powershell
 py -3.12 -X utf8 scanner.py exemplos/valido.lote
 py -3.12 -X utf8 scanner.py exemplos/invalido.lote
 ```
 
-Em sistemas sem o launcher `py`, use `python3.12` no lugar de `py -3.12`. Salve a entrada com extensão .lote e em UTF-8 sem BOM. A extensão pode estar em maiúsculas.
+Em sistemas sem o launcher `py`, substitua `py -3.12` por `python3.12`. Salve as entradas com extensão `.lote` e codificação UTF-8 sem BOM.
 
-O arquivo válido produz 27 tokens. Na segunda linha, `entrada cadeira = 5;` produz cinco tokens, começando nas colunas 1, 9, 17, 19 e 20. O arquivo inválido produz nove tokens e dois diagnósticos. A primeira linha contém `12.` e a segunda contém `@`, ambos na coluna 16.
+Os tokens são enviados à saída padrão e os diagnósticos à saída de erro. O status é `0` para leitura sem erros léxicos, `1` para pelo menos um diagnóstico léxico e `2` para erro de argumento, leitura ou codificação.
 
-Os tokens vão para a saída padrão e os diagnósticos para a saída de erro. No PowerShell, consulte `$LASTEXITCODE` logo após a execução.
+## Testes
 
-| Status | Significado |
-| --- | --- |
-| 0 | Leitura e análise sem diagnósticos léxicos |
-| 1 | Pelo menos um erro léxico |
-| 2 | Erro de argumento, leitura ou codificação |
-
-## Executar os testes
-
-Na raiz do projeto, execute o comando abaixo. A suíte usa `unittest` e cobre os AFDs e a interface de terminal.
+A suíte `unittest` cobre categorias, posições, recuperação de erros e execução pelo terminal. Também compara as tabelas dos AFDs com as expressões regulares.
 
 ```powershell
 py -3.12 -B -m unittest discover -s tests -v
 ```
 
-## Regras de varredura
+## Documentação
 
-- O scanner lê o maior lexema válido na posição atual. Um identificador começa com letra ASCII ou sublinhado e pode continuar com dígitos ASCII. As palavras `item`, `entrada`, `saida` e `preco` são reservadas quando o lexema inteiro é igual a uma delas, com distinção de maiúsculas e minúsculas.
-- Inteiros têm um ou mais dígitos. Decimais acrescentam um ponto seguido por um ou mais dígitos. O sinal em `-12` é um operador separado. Os símbolos unitários são `+`, `-`, `*`, `/`, `=` e `;`.
-- Se os dígitos forem seguidos de ponto sem dígito depois, o scanner consome o trecho como erro de decimal incompleto. Um ponto solto ou outro caractere inválido é diagnosticado individualmente. A análise continua após cada erro.
-- Linha e coluna começam em 1. Espaço e tabulação horizontal ocupam uma coluna por caractere. As quebras LF, CRLF e CR iniciam nova linha. Outros caracteres de espaçamento, como o espaço não separável, geram diagnóstico.
-- O escopo é léxico. Por exemplo, `item = 12abc` produz quatro tokens. A validação de comandos, o cálculo de expressões e a atualização de estoque ficam a cargo de etapas posteriores.
+- [Relatório técnico](entrega/relatorio.pdf)
+- [Apresentação em LaTeX Beamer](entrega/apresentacao.pdf)
 
-## Arquivos
-
-| Caminho | Conteúdo |
-| --- | --- |
-| `scanner.py` | Scanner, tabelas dos AFDs e interface de terminal |
-| `tests/test_scanner.py` | Testes unitários, comparação com expressões regulares e testes do terminal |
-| `exemplos/` | Entradas para a demonstração |
-| `latex/relatorio.tex` | Relatório técnico |
-| `latex/apresentacao.tex` | Slides Beamer |
-| `latex/diagramas.tex` | Diagramas TikZ compartilhados |
-| `latex/identificacao.tex` | Dados acadêmicos editáveis usados nos dois documentos |
-| `entrega/` | PDFs do relatório e dos slides |
-| `roteiro_apresentacao.md` | Roteiro de defesa de 12 min 40 s |
-| `VERIFICACAO.md` | Conformidade com o enunciado e registro dos resultados |
-
-## Recompilar o relatório e os slides
-
-A identificação usada nos dois documentos fica em `latex/identificacao.tex`. Compile a partir da raiz para que o LaTeX localize os diagramas e o trecho de código Python. As fontes precisam dos pacotes que aparecem em seus preâmbulos. Os comandos gravam os PDFs em `entrega/`.
-
-Com Tectonic 0.17.0, execute os comandos abaixo.
+Para recompilar com Tectonic 0.17.0, rode os comandos abaixo na raiz do projeto. As fontes usam os diagramas compartilhados e leem trechos de `scanner.py`.
 
 ```powershell
 tectonic --format latex.fmt -Z search-path=. --outdir entrega latex/relatorio.tex
 tectonic --format latex.fmt -Z search-path=. --outdir entrega latex/apresentacao.tex
 ```
 
-Em uma distribuição TeX Live ou MiKTeX com `latexmk`, aplique os comandos abaixo. O `latexmk` repete a compilação para resolver as referências.
+Em uma distribuição TeX Live ou MiKTeX com `latexmk`, use os comandos abaixo.
 
 ```powershell
 latexmk -pdf -halt-on-error -outdir=entrega latex/relatorio.tex
 latexmk -pdf -halt-on-error -outdir=entrega latex/apresentacao.tex
 ```
+
+## Contexto acadêmico
+
+- **Instituição** — Centro Universitário Maurício de Nassau de Maceió (UNINASSAU Maceió)
+- **Curso** — Bacharelado em Ciência da Computação
+- **Disciplina** — Linguagens Formais e Autômatos Finitos
+- **Professor** — Anderlan Henrique Batista Siqueira
+- **Ano** — 2026
