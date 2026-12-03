@@ -6,300 +6,433 @@
 \usepackage{tikz}
 \usepackage{listings}
 \usepackage{booktabs}
+\usepackage{array}
 
 \input{latex/identificacao.tex}
 \input{latex/diagramas.tex}
 
+\definecolor{loteclaro}{HTML}{E8F1F8}
+\definecolor{lotelinha}{HTML}{C2D1DF}
+\definecolor{lotenoite}{HTML}{213954}
+\definecolor{loteneve}{HTML}{D9E7F3}
+
 \title{LOTE -- Análise léxica}
 \author{Equipe LOTE}
-\setbeamersize{text margin left=10mm,text margin right=10mm}
+\setbeamersize{text margin left=11mm,text margin right=11mm}
 \setbeamercolor{normal text}{fg=loteazul,bg=white}
 \setbeamercolor{structure}{fg=loteapoio}
 \setbeamercolor{frametitle}{fg=loteazul}
-\setbeamercolor{lotecodigo}{fg=loteazul,bg=lotepapel}
-\setbeamerfont{frametitle}{size=\LARGE,series=\bfseries}
+\setbeamercolor{faixa}{fg=loteazul,bg=loteclaro}
+\setbeamerfont{frametitle}{size=\fontsize{18}{21}\selectfont,series=\bfseries}
 \setbeamertemplate{navigation symbols}{}
-\setbeamertemplate{itemize item}{\raisebox{0.2ex}{\scriptsize\textbullet}}
 \setbeamertemplate{frametitle}{%
-  \begin{beamercolorbox}[wd=\paperwidth,leftskip=10mm,rightskip=10mm]{frametitle}
-    \vskip5mm\usebeamerfont{frametitle}\insertframetitle\strut\par\vskip3mm
+  \begin{beamercolorbox}[wd=\paperwidth,leftskip=11mm,rightskip=11mm]{frametitle}
+    \vskip5.5mm\usebeamerfont{frametitle}\insertframetitle\strut\par\vskip2.5mm
   \end{beamercolorbox}%
 }
 \setbeamertemplate{footline}{%
-  \vbox{%
-    \color{loteapoio!25}\hrule height .35pt\vskip1.7mm
-    \hbox to \paperwidth{%
-      \hskip10mm\scriptsize\color{lotecinza}LOTE\hfill
-      \insertframenumber\,/\,\inserttotalframenumber\hskip10mm
-    }\vskip2.1mm
-  }%
+  \vbox{\color{lotelinha}\hrule height .35pt\vskip1.5mm
+    \hbox to \paperwidth{\hskip11mm\scriptsize\color{lotecinza}%
+      \insertsectionhead\hfill\insertframenumber\,/\,\inserttotalframenumber\hskip11mm
+    }\vskip2mm}%
 }
 \lstset{
-  language=Python, basicstyle=\small\ttfamily, columns=fullflexible,
-  keepspaces=true, showstringspaces=false, backgroundcolor=\color{lotepapel},
-  keywordstyle=\bfseries\color{loteapoio}, frame=leftline, rulecolor=\color{loteapoio},
-  framesep=5pt
+  language=Python,basicstyle=\small\ttfamily,columns=fullflexible,
+  keepspaces=true,showstringspaces=false,backgroundcolor=\color{lotepapel},
+  keywordstyle=\bfseries\color{loteapoio},stringstyle=\color{loteerro},
+  frame=leftline,rulecolor=\color{loteapoio},framesep=5pt,xleftmargin=5pt
 }
 \newcommand{\codigo}[1]{\texttt{#1}}
-\newcommand{\faixacodigo}[1]{%
-  \begin{beamercolorbox}[wd=\linewidth,sep=2.5mm]{lotecodigo}
-    \codigo{#1}
-  \end{beamercolorbox}%
+\newcommand{\secaoLocal}[1]{{\small\bfseries\color{loteapoio}#1}}
+\newcommand{\faixa}[1]{%
+  \begin{beamercolorbox}[wd=\linewidth,sep=2mm]{faixa}#1\end{beamercolorbox}%
+}
+\newcommand{\numeroEmDestaque}[2]{{\fontsize{32}{34}\selectfont\bfseries\color{#1}#2}}
+\newcommand{\blocoRefinado}[1]{\textcolor{loteapoio}{\boldsymbol{#1}}}
+
+% O relatório utiliza os diagramas compartilhados. As variantes abaixo
+% conservam suas transições e usam a área disponível em projeção.
+\tikzset{
+  slide estado/.style={lote estado,minimum size=10.7mm,font=\large},
+  slide rotulo/.style={lote rotulo,font=\normalsize},
+  slide rejeicao/.style={lote seta,draw=loteerro,dashed},
+  slide morto/.style={fill=loteerro!7,draw=loteerro},
+  slide token/.style={fill=loteclaro,draw=lotelinha,rounded corners=1.1mm,
+    align=center,text width=22mm,minimum height=18mm,inner xsep=1mm},
+  slide linha/.style={draw=lotelinha,semithick}
+}
+\newcommand{\cartaoToken}[5]{%
+  \node[slide token] (#1) at (#2,0) {%
+    {\large\bfseries\codigo{#3}}\\[1mm]
+    \parbox[t][8mm][t]{22mm}{\centering\small #4\par}};
+  \node[anchor=north,font=\small,text=lotecinza] at (#1.south) {Coluna #5};
+}
+
+% Motivo editorial abstrato, sem rótulos ou setas de um autômato formal.
+\newcommand{\fundoDeAbertura}{%
+  \begin{tikzpicture}[x=1mm,y=1mm]
+    \path[use as bounding box] (0,0) rectangle (160,90);
+    \fill[loteazul] (0,0) rectangle (160,90);
+    \fill[lotenoite] (107,0) rectangle (160,90);
+    \begin{scope}
+      \clip (107,0) rectangle (160,90);
+      \draw[loteapoio!75,line width=.45pt]
+        (100,16) -- (124,16) -- (150,44) -- (170,44)
+        (100,66) -- (124,66) -- (150,44)
+        (124,66) -- (124,86) -- (169,86)
+        (150,44) -- (150,17) -- (168,17);
+      \draw[loteneve!68!loteapoio,line width=.65pt,fill=lotenoite]
+        (124,16) circle (3.6)
+        (124,66) circle (6.8)
+        (150,44) circle (11)
+        (150,44) circle (9.1)
+        (150,17) circle (2.7);
+      \draw[loteapoio,line width=.5pt] (150,44) circle (15.1);
+      \fill[loteneve!65!loteapoio] (124,86) circle (1.2);
+    \end{scope}
+  \end{tikzpicture}%
+}
+
+\newcommand{\DiagramaIdProjetado}{%
+  \begin{tikzpicture}
+    \node[slide estado,initial] (s0) at (0,0) {$s_0$};
+    \node[slide estado,lote final] (s1) at (3.6,0) {$s_1$};
+    \node[slide estado,slide morto] (m) at (8.0,0) {$m$};
+    \draw[lote seta] (s0) -- node[slide rotulo,above] {$A$} (s1);
+    \draw[slide rejeicao] (s1) -- node[slide rotulo,above] {$P,X$} (m);
+    \draw[slide rejeicao,rounded corners=2mm]
+      (s0.south) -- (0,-1.10) -- node[slide rotulo,below] {$D,P,X$} (8.0,-1.10) -- (m.south);
+    \path[lote seta] (s1) edge[loop above] node[slide rotulo,above] {$A,D$} (s1);
+    \path[slide rejeicao] (m) edge[loop right] node[slide rotulo,right] {$\Sigma$} (m);
+  \end{tikzpicture}%
+}
+
+\newcommand{\DiagramaNumProjetado}{%
+  \begin{tikzpicture}[y=.90cm]
+    \node[slide estado,initial] (q0) at (0,0) {$q_0$};
+    \node[slide estado,lote final] (i) at (3.4,0) {$i$};
+    \node[slide estado] (p) at (6.8,0) {$p$};
+    \node[slide estado,lote final] (d) at (10.2,0) {$d$};
+    \node[slide estado,slide morto] (m) at (5.1,-2.17) {$m$};
+    \draw[lote seta] (q0) -- node[slide rotulo,above] {$D$} (i);
+    \draw[lote seta] (i) -- node[slide rotulo,above] {$P$} (p);
+    \draw[lote seta] (p) -- node[slide rotulo,above] {$D$} (d);
+    \path[lote seta] (i) edge[loop above] node[slide rotulo,above] {$D$} (i);
+    \path[lote seta] (d) edge[loop above] node[slide rotulo,above] {$D$} (d);
+    \draw[slide rejeicao,rounded corners=2mm]
+      (q0.south) -- node[slide rotulo,right,xshift=1mm,pos=.44] {$A,P,X$} (0,-1.22) -- (m.165);
+    \draw[slide rejeicao,rounded corners=2mm]
+      (i.south) -- node[slide rotulo,right,xshift=1mm,pos=.44] {$A,X$} (3.4,-1.22) -- (m.143);
+    \draw[slide rejeicao,rounded corners=2mm]
+      (p.south) -- node[slide rotulo,left,xshift=-1mm,pos=.44] {$A,P,X$} (6.8,-1.22) -- (m.37);
+    \draw[slide rejeicao,rounded corners=2mm]
+      (d.south) -- node[slide rotulo,left,xshift=-1mm,pos=.44] {$A,P,X$} (10.2,-1.22) -- (m.15);
+    \path[slide rejeicao] (m) edge[loop below,min distance=8mm] node[slide rotulo,below] {$\Sigma$} (m);
+  \end{tikzpicture}%
 }
 
 \begin{document}
 
 {
-\setbeamercolor{background canvas}{bg=loteazul}
+\usebackgroundtemplate{\fundoDeAbertura}
 \begin{frame}[plain]
-  \noindent{\small\bfseries\color{white}\LOTEInstituicaoCurta\par}
-  \vspace{2mm}
-  \noindent{\color{loteapoio!35!white}\rule{17mm}{1pt}\par}
-  \vspace{4mm}
-  \noindent{\fontsize{42}{44}\selectfont\bfseries\color{white} LOTE\par}
-  \vspace{1mm}
-  \noindent{\Large\bfseries\color{white}\LOTETema[\\]\par}
-  \vspace{5mm}
-  \noindent{\small\color{white}
-    \LOTECurso\par
-    \LOTEDisciplina\par
-    \LOTEProfessor\par
-    \smallskip
-    \LOTELocal, \LOTEAno\par}
+  \noindent\begin{minipage}[t]{.65\linewidth}
+    \color{white}
+    {\small\bfseries\color{loteneve}\LOTEInstituicaoCurta\par}
+    \vspace{4mm}
+    {\fontsize{46}{47}\selectfont\bfseries LOTE\par}
+    \vspace{2mm}
+    {\Large\bfseries\raggedright\LOTETema\par}
+    \vspace{5mm}
+    {\small\color{loteneve}
+      \LOTECurso\par
+      \LOTEDisciplina\par
+      \LOTEProfessor\par
+      \medskip
+      \textit{\LOTELocal{} -- AL, \LOTEAno}\par}
+  \end{minipage}
 \end{frame}
 }
 
+\section{Apresentação}
+
 \begin{frame}[t]{Equipe}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{.55\textwidth}
-      \renewcommand{\arraystretch}{1.36}
-      \begin{tabular}{@{}l@{\hspace{1.2em}}r@{}}
-        \toprule
-        \textbf{Integrantes} & \textbf{Matrícula}\\
-        \midrule
-        \LOTEIntegrantes\\
-        \bottomrule
-      \end{tabular}
-    \end{column}
-    \begin{column}{.39\textwidth}
-      \textbf{\LOTEPeriodo}\par
-      \smallskip
-      \LOTEInstituicao\par
-      \medskip
-      {\small\color{lotecinza}\LOTEProposta\par}
-    \end{column}
-  \end{columns}
+  \textcolor{lotecinza}{\LOTECurso, \LOTEPeriodo}
+  \vspace{3mm}
+
+  \renewcommand{\arraystretch}{1.33}
+  \begin{tabular*}{.97\linewidth}{@{}l@{\extracolsep{\fill}}>{\ttfamily}r@{}}
+    \toprule
+    \bfseries Integrantes & \normalfont\bfseries Matrícula\\
+    \midrule
+    \LOTEIntegrantes\\
+    \bottomrule
+  \end{tabular*}
+
+  \vspace{2mm}
+  {\small\color{lotecinza}\LOTEProposta}
 \end{frame}
 
+\section{Vocabulário}
+
 \begin{frame}[t]{Da linha de código aos tokens}
-  O scanner transforma caracteres em unidades classificadas.
-  \smallskip
-  \faixacodigo{entrada cadeira = 5;}
-  \smallskip
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{.57\textwidth}
-      \renewcommand{\arraystretch}{1.10}
-      \begin{tabular}{@{}llr@{}}
-        \toprule
-        Lexema & Categoria & Coluna\\
-        \midrule
-        \codigo{entrada} & Palavra reservada & 1\\
-        \codigo{cadeira} & Identificador & 9\\
-        \codigo{=} & Atribuição & 17\\
-        \codigo{5} & Inteiro & 19\\
-        \codigo{;} & Delimitador & 20\\
-        \bottomrule
-      \end{tabular}
-    \end{column}
-    \begin{column}{.37\textwidth}
-      \textbf{Posição inicial}\par
-      \smallskip
-      Cada token guarda categoria, lexema, linha e coluna. A posição permite localizar a origem de um diagnóstico.
-    \end{column}
-  \end{columns}
+  \secaoLocal{Linha 2 de \codigo{exemplos/valido.lote}}
+  \medskip
+
+  \faixa{{\large\codigo{entrada cadeira = 5;}}}
+  \vspace{6mm}
+
+  \centering
+  \begin{tikzpicture}[x=1mm,y=1mm]
+    \cartaoToken{res}{0}{entrada}{Palavra\\reservada}{1}
+    \cartaoToken{id}{28}{cadeira}{Identificador}{9}
+    \cartaoToken{atr}{56}{=}{Atribuição}{17}
+    \cartaoToken{num}{84}{5}{Inteiro}{19}
+    \cartaoToken{del}{112}{;}{Delimitador}{20}
+    \draw[lote seta,shorten >=.4pt] (res.east) -- (id.west);
+    \draw[lote seta,shorten >=.4pt] (id.east) -- (atr.west);
+    \draw[lote seta,shorten >=.4pt] (atr.east) -- (num.west);
+    \draw[lote seta,shorten >=.4pt] (num.east) -- (del.west);
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \raggedright Cada token guarda a categoria, o lexema e a posição inicial.
 \end{frame}
 
 \begin{frame}[t]{Regras do vocabulário}
   \begin{columns}[T,onlytextwidth]
-    \begin{column}{.55\textwidth}
+    \begin{column}{.59\textwidth}
       \small
-      \renewcommand{\arraystretch}{1.22}
-      \begin{tabular}{@{}lp{.63\linewidth}@{}}
+      \renewcommand{\arraystretch}{1.28}
+      \begin{tabular}{@{}lp{.68\linewidth}@{}}
         \toprule
-        Classe & Forma do lexema\\
+        \bfseries Classe & \bfseries Lexema ou padrão\\
         \midrule
         Reservada & \codigo{item}, \codigo{entrada}, \codigo{saida}, \codigo{preco}\\
         Identificador & \codigo{[A-Za-z\_][A-Za-z\_0-9]*}\\
         Inteiro & \codigo{[0-9]+}\\
         Decimal & \codigo{[0-9]+\textbackslash.[0-9]+}\\
-        Símbolo & \codigo{+}, \codigo{-}, \codigo{*}, \codigo{/}, \codigo{=}, \codigo{;}\\
+        Operadores & \codigo{+}, \codigo{-}, \codigo{*}, \codigo{/}, \codigo{=}\\
+        Delimitador & \codigo{;}\\
         \bottomrule
       \end{tabular}
     \end{column}
-    \begin{column}{.40\textwidth}
-      \textbf{Fronteiras na prática}\par
+    \begin{column}{.36\textwidth}
+      \secaoLocal{Casos de fronteira}
       \medskip
-      \codigo{entrada12} é um identificador. A lista de reservadas usa igualdade com o lexema inteiro.\par
+
+      {\large\bfseries\codigo{entrada12}}\par
+      \small Identificador. \codigo{entrada} é reservada quando corresponde ao lexema inteiro.\par
       \medskip
-      \codigo{12.50} é um decimal. A varredura lê a correspondência mais longa.\par
+      {\large\bfseries\codigo{12.50}}\par
+      Decimal pela maior correspondência válida.\par
       \medskip
-      \codigo{-12} produz operador e inteiro.
+      {\large\bfseries\codigo{-12}}\par
+      Operador e inteiro.
     \end{column}
   \end{columns}
 \end{frame}
 
+\section{Modelagem}
+
 \begin{frame}[t]{AFD de identificadores}
-  \noindent\makebox[\linewidth]{$\displaystyle
-    M_I=(\{s_0,s_1,m\},\,\Sigma,\,\delta_I,\,s_0,\,\{s_1\}),
-    \qquad \Sigma=\{A,D,P,X\}.
-  $}\par\smallskip
-  \begin{columns}[c,onlytextwidth]
-    \begin{column}{.48\textwidth}
-      \centering
-      \scalebox{1.16}{\DiagramaIdentificador}
-    \end{column}
-    \begin{column}{.47\textwidth}
-      \small
-      \renewcommand{\arraystretch}{1.18}
-      \begin{tabular}{@{}ll@{}}
-        $A$ & Letra ASCII ou sublinhado\\
-        $D$ & Dígito ASCII\\
-        $P$ & Ponto literal\\
-        $X$ & Outros caracteres
-      \end{tabular}\par
-      \medskip
-      Em \codigo{mesa\_02}, a primeira letra leva a $s_1$ e os demais caracteres mantêm o estado final.
-    \end{column}
-  \end{columns}
+  \noindent\textcolor{loteapoio}{$M_I=(\{s_0,s_1,m\},\,\Sigma,\,\delta_I,\,s_0,\,\{s_1\})$}
+  \hfill\textcolor{loteapoio}{$\Sigma=\{A,D,P,X\}$}\par
+  \vspace{2.5mm}
+
+  \begin{center}
+    \DiagramaIdProjetado
+  \end{center}
+
+  {\small
+    $A$ Letra ASCII ou \codigo{\_}\hfill
+    $D$ Dígito ASCII\hfill
+    $P$ Ponto literal\hfill
+    $X$ Outros caracteres\par}
+  \medskip
+
+  \faixa{\codigo{mesa\_02}\enspace A primeira letra leva a $s_1$. O laço em $A,D$ lê o restante.}
 \end{frame}
 
 \begin{frame}[t]{AFD de inteiros e decimais}
-  \noindent\makebox[\linewidth]{$\displaystyle
-    M_N=(\{q_0,i,p,d,m\},\,\Sigma,\,\delta_N,\,q_0,\,\{i,d\}).
-  $}\par\smallskip
-  \begin{columns}[c,onlytextwidth]
-    \begin{column}{.62\textwidth}
-      \centering
-      \scalebox{1.07}{\DiagramaNumerico}
-    \end{column}
-    \begin{column}{.34\textwidth}
-      \small
-      \textbf{Percurso de \codigo{12.50}}
-      \[
-        q_0\to i\to i\to p\to d\to d
-      \]
-      $i$ aceita inteiros e $d$ aceita decimais. Em $p$, falta um dígito. O estado $m$ rejeita o lexema e qualquer continuação.
-    \end{column}
-  \end{columns}
+  \noindent\textcolor{loteapoio}{$M_N=(\{q_0,i,p,d,m\},\,\Sigma,\,\delta_N,\,q_0,\,\{i,d\})$}
+  \hfill{\small O tracejado leva ao estado morto $m$.}\par
+  \vspace{3mm}
+
+  \centering
+  \DiagramaNumProjetado\par
 \end{frame}
 
-\begin{frame}[t]{Por que o AFD numérico tem cinco estados?}
+\begin{frame}[t]{Percurso de \codigo{12.50}}
+  Cada seta consome o caractere acima dela.
+  \vspace{6mm}
+
+  \centering
+  \begin{tikzpicture}
+    \node[slide estado] (q0) at (0,0) {$q_0$};
+    \node[slide estado,lote final] (i1) at (2.35,0) {$i$};
+    \node[slide estado,lote final] (i2) at (4.70,0) {$i$};
+    \node[slide estado,draw=loteerro,fill=loteerro!7] (p) at (7.05,0) {$p$};
+    \node[slide estado,lote final] (d1) at (9.40,0) {$d$};
+    \node[slide estado,lote final] (d2) at (11.75,0) {$d$};
+    \draw[lote seta] (q0) -- node[slide rotulo,above] {\codigo{1}} (i1);
+    \draw[lote seta] (i1) -- node[slide rotulo,above] {\codigo{2}} (i2);
+    \draw[lote seta] (i2) -- node[slide rotulo,above] {\codigo{.}} (p);
+    \draw[lote seta] (p) -- node[slide rotulo,above] {\codigo{5}} (d1);
+    \draw[lote seta] (d1) -- node[slide rotulo,above] {\codigo{0}} (d2);
+    \draw[slide linha] (i2.south) -- ++(0,-.48);
+    \draw[slide linha] (p.south) -- ++(0,-.48);
+    \draw[slide linha] (d2.south) -- ++(0,-.48);
+    \node[anchor=north,align=center,font=\small] at (4.70,-1.04) {\bfseries\codigo{12}\\Inteiro};
+    \node[anchor=north,align=center,font=\small,text=loteerro] at (7.05,-1.04)
+      {\bfseries\codigo{12.}\\Falta um dígito};
+    \node[anchor=north,align=center,font=\small] at (11.75,-1.04) {\bfseries\codigo{12.50}\\Decimal};
+  \end{tikzpicture}
+
+  \vspace{5mm}
+  \raggedright Se a entrada terminar em $p$, o scanner emite um diagnóstico de decimal incompleto.
+\end{frame}
+
+\begin{frame}[t]{Minimização do AFD numérico}
   \small
-  A partição inicial separa estados finais de não finais. A cada passo, comparamos os blocos de destino.
-  \medskip
-  \[
-  \begin{array}{@{}r@{\quad}l@{\quad}l@{}}
-    \Pi_0 & \{\{q_0,p,m\},\{i,d\}\} & \text{Finais e não finais}\\[3pt]
-    \Pi_1 & \{\{q_0,p\},\{m\},\{i,d\}\} & D\text{ isola }m\\[3pt]
-    \Pi_2 & \{\{q_0,p\},\{m\},\{i\},\{d\}\} & P\text{ separa }i\text{ de }d\\[3pt]
-    \Pi_3 & \{\{q_0\},\{p\},\{m\},\{i\},\{d\}\} & D\text{ separa }q_0\text{ de }p
-  \end{array}
-  \]
-  \medskip
-  \textbf{Sufixo \codigo{.0}.} A partir de $i$, termina em $d$ e aceita. A partir de $d$, termina em $m$ e rejeita.
-  \par\medskip
-  Todos os estados são alcançáveis e a partição final tem um estado por bloco.
+  O refinamento separa estados quando uma classe de caractere leva a blocos distintos.
+  \vspace{2mm}
+
+  \begin{tikzpicture}[x=1mm,y=1mm]
+    \draw[slide linha,line width=1pt] (5,0) -- (5,-30);
+    \foreach \n in {0,1,2,3}
+      \node[circle,draw=loteapoio,fill=loteclaro,text=loteazul,font=\small,inner sep=1.3pt]
+        at (5,{-10*\n}) {$\Pi_{\n}$};
+    \node[anchor=west] at (13,0) {$\{\{q_0,p,m\},\{i,d\}\}$};
+    \node[anchor=west] at (13,-10) {$\{\{q_0,p\},\blocoRefinado{\{m\}},\{i,d\}\}$};
+    \node[anchor=west] at (13,-20) {$\{\{q_0,p\},\{m\},\blocoRefinado{\{i\}},\blocoRefinado{\{d\}}\}$};
+    \node[anchor=west] at (13,-30) {$\{\blocoRefinado{\{q_0\}},\blocoRefinado{\{p\}},\{m\},\{i\},\{d\}\}$};
+    \node[anchor=west,text width=59mm] at (75,0) {Finais e não finais.};
+    \node[anchor=west,text width=59mm] at (75,-10) {$D$ isola $m$, que permanece não final.};
+    \node[anchor=west,text width=59mm] at (75,-20) {$P$ separa $i$ e $d$ pelos destinos $p,m$.};
+    \node[anchor=west,text width=59mm] at (75,-30) {$D$ separa $q_0$ e $p$ pelos destinos $i,d$.};
+  \end{tikzpicture}
+
+  \par\smallskip
+  O sufixo \codigo{.0} é aceito a partir de $i$ e rejeitado a partir de $d$.
+  \smallskip
+  \faixa{Cinco estados alcançáveis em blocos unitários. O AFD é mínimo.}
 \end{frame}
 
 \begin{frame}[t]{Derivação de \codigo{007}}
-  Para cada dígito $t$, as produções são $S\to tS$ e $S\to t$.
-  \medskip
   \begin{columns}[c,onlytextwidth]
-    \begin{column}{.56\textwidth}
-      \[
-        S\Rightarrow \texttt{0}S\Rightarrow \texttt{00}S\Rightarrow \texttt{007}
-      \]
-      A produção final encerra a cadeia. Os zeros iniciais fazem parte do lexema.
+    \begin{column}{.57\textwidth}
+      \secaoLocal{Produções para cada dígito \(t\)}
+      \medskip
+
+      $S\to tS$\enspace Acrescenta um dígito e continua.\par
+      \smallskip
+      $S\to t$\enspace Acrescenta o último dígito.\par
+      \vspace{3mm}
+
+      \faixa{\large $S\Rightarrow\texttt{0}S\Rightarrow\texttt{00}S\Rightarrow\texttt{007}$}
+      \medskip
+
+      Os zeros iniciais fazem parte do lexema.
     \end{column}
     \begin{column}{.38\textwidth}
       \centering
-      \scalebox{1.35}{\ArvoreInteiro}\par
-      \smallskip
-      {\small\color{lotecinza}Folhas em ordem de leitura}
+      \scalebox{1.55}{\ArvoreInteiro}\par
+      \medskip
+      {\small\color{lotecinza}Folhas da esquerda para a direita}
     \end{column}
   \end{columns}
 \end{frame}
 
+\section{Implementação e testes}
+
 \begin{frame}[t]{Percurso do AFD em Python}
-  O par estado e classe determina o próximo estado.
+  \faixa{\small\textbf{Caractere} \codigo{.}\enspace$\longrightarrow$\enspace\textbf{Classe} $P$
+    \hfill\textbf{Estado atual} $i$\enspace$\xrightarrow{\delta_N(\,\cdot\,,P)}$\enspace\textbf{Destino} $p$}
   \smallskip
-  \lstinputlisting[firstline=77,lastline=84]{scanner.py}
-  Ao encontrar uma transição para $m$, o scanner preserva o caractere para a próxima iteração.
+  \lstinputlisting[firstline=78,lastline=83]{scanner.py}
+  \small
+  \textbf{Fronteira do lexema.} Se o destino for $m$, o laço para antes de consumir o caractere.
 \end{frame}
 
 \begin{frame}[t]{Demonstração com dois arquivos}
   \begin{columns}[T,onlytextwidth]
-    \begin{column}{.46\textwidth}
-      \faixacodigo{exemplos/valido.lote}
-      \bigskip
-      {\LARGE\bfseries\color{loteverde}27 tokens}\par
-      \smallskip
-      Status 0, sem diagnósticos.\par
+    \begin{column}{.47\textwidth}
+      \secaoLocal{Entrada válida}\par\smallskip
+      \codigo{exemplos/valido.lote}\par
+      \color{loteverde}\rule{\linewidth}{.7pt}\color{loteazul}\par
       \medskip
-      \codigo{399.90} é decimal e começa na linha 4, coluna 17.
+      \numeroEmDestaque{loteverde}{27}\enspace\textbf{tokens}\par
+      \smallskip
+      0 diagnósticos, status 0.\par
+      \bigskip
+      \codigo{399.90} saiu como \codigo{DECIMAL} na linha 4, coluna 17.
     \end{column}
-    \begin{column}{.49\textwidth}
-      \faixacodigo{exemplos/invalido.lote}
-      \bigskip
-      {\LARGE\bfseries\color{loteerro}2 diagnósticos}\par
-      \smallskip
-      Status 1, com 9 tokens reconhecidos.\par
+    \begin{column}{.47\textwidth}
+      \secaoLocal{Entrada inválida}\par\smallskip
+      \codigo{exemplos/invalido.lote}\par
+      \color{loteerro}\rule{\linewidth}{.7pt}\color{loteazul}\par
       \medskip
+      \numeroEmDestaque{loteerro}{9}\enspace\textbf{tokens}\par
+      \smallskip
+      2 diagnósticos, status 1.\par
+      \bigskip
       {\small
-        \codigo{12.} \quad Linha 1, coluna 16\par
-        Decimal incompleto.\par\smallskip
-        \codigo{@} \quad Linha 2, coluna 16\par
-        Caractere inválido.\par}
+        \begin{tabular}{@{}ll@{}}
+          \codigo{12.} & Decimal incompleto\\
+                      & Linha 1, coluna 16\\[2pt]
+          \codigo{@}   & Caractere inválido\\
+                      & Linha 2, coluna 16
+        \end{tabular}}
     \end{column}
   \end{columns}
 \end{frame}
 
 \begin{frame}[t]{O que os testes verificam}
   \begin{columns}[T,onlytextwidth]
-    \begin{column}{.43\textwidth}
-      {\fontsize{31}{35}\selectfont\bfseries\color{loteapoio}24\par}
-      \textbf{testes passaram}\par
-      \smallskip
-      Categorias, posições e recuperação de erros, incluindo a interface de terminal.
+    \begin{column}{.44\textwidth}
+      \numeroEmDestaque{loteapoio}{24}\par
+      \textbf{testes automatizados passaram}\par
+      \medskip
+      \begin{itemize}
+        \item Categorias e lexemas dos tokens.
+        \item Posições de linha e coluna.
+        \item Recuperação após erros léxicos.
+      \end{itemize}
     \end{column}
-    \begin{column}{.49\textwidth}
-      {\fontsize{31}{35}\selectfont\bfseries\color{loteapoio}37\,449\par}
-      \textbf{cadeias de amostra}\par
-      \smallskip
-      Comparação dos AFDs com três expressões regulares em cadeias de até cinco caracteres.
+    \begin{column}{.51\textwidth}
+      \numeroEmDestaque{loteapoio}{37\,449}\par
+      \textbf{cadeias de amostra em um dos testes}\par
+      \medskip
+      O teste enumera cadeias de até cinco caracteres sobre um alfabeto de oito símbolos.
+      \par\medskip
+      Compara a decisão dos AFDs com três expressões regulares.
     \end{column}
   \end{columns}
   \bigskip
-  \faixacodigo{py -3.12 -B -m unittest discover -s tests -v}
+  \faixa{\codigo{py -3.12 -B -m unittest discover -s tests -v}}
 \end{frame}
 
 {
-\setbeamercolor{background canvas}{bg=loteazul}
+\usebackgroundtemplate{\fundoDeAbertura}
 \begin{frame}[plain]
-  \noindent{\LARGE\bfseries\color{white} Conclusão\par}
-  \vspace{2mm}
-  \noindent{\color{loteapoio!35!white}\rule{17mm}{1pt}\par}
-  \vspace{5mm}
-  \noindent{\large\color{white}
-    O scanner classifica lexemas e localiza erros na entrada.\par
+  \noindent\begin{minipage}[t]{.66\linewidth}
+    \color{white}
+    {\fontsize{28}{32}\selectfont\bfseries Conclusão\par}
+    \vspace{4mm}
+
+    {\bfseries Reconhecimento}\par
+    {\small\color{loteneve}O scanner classifica os tokens e localiza cada lexema.\par}
     \medskip
-    Os cinco estados do AFD numérico são alcançáveis e distinguíveis.\par}
-  \vspace{6mm}
-  \noindent{\normalsize\color{white}
-    \textbf{Limite da análise léxica}\par
-    \smallskip
-    Em \codigo{item = 12abc}, a análise léxica produz quatro tokens válidos.\\
-    A análise sintática determina se eles formam um comando.\par}
+    {\bfseries Modelagem}\par
+    {\small\color{loteneve}Os AFDs formalizam o reconhecimento. O numérico é mínimo com cinco estados.\par}
+    \medskip
+    {\bfseries Verificação}\par
+    {\small\color{loteneve}A implementação em Python foi testada com exemplos válidos e inválidos.\par}
+    \vspace{4mm}
+    {\small\textbf{Limite do scanner}\par
+    Em \codigo{item = 12abc}, há quatro tokens válidos. Cabe à análise sintática verificar se formam um comando.\par}
+  \end{minipage}
 \end{frame}
 }
 
